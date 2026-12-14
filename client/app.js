@@ -42,6 +42,7 @@ quick.onsubmit=e=>{e.preventDefault();let t=$('title').value.trim();if(!t)return
 function downloadICS(){if(!clock.value||!day.value)return alert('Choose a date and time first.');let stamp=d=>d.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z',start=new Date(day.value+'T'+clock.value),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dayleaf//Planner//EN','BEGIN:VEVENT','UID:'+current.id+'@dayleaf','DTSTAMP:'+stamp(new Date),'DTSTART:'+stamp(start),'DTEND:'+stamp(new Date(+start+1800000)),'SUMMARY:'+nameField.value.replace(/[;,]/g,' '),'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:Reminder','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')],{type:'text/calendar'}));a.download='Dayleaf.ics';a.click()}
 q.oninput=render;setInterval(()=>{if(last!==today()){last=today();if(view==='Today')selected=last;render()}else reminders()},10000);render()
 let records=JSON.parse(localStorage.leafRecords||'null')||data.map(x=>({id:x.id,rev:1,item:x})),busy=false,dirty=false
+const localOnly=location.hostname.endsWith('.github.io')
 function statusLabel(t){cloud.textContent=syncStatus.textContent=t}
 function merge(a,b){
  let map=new Map()
@@ -63,6 +64,7 @@ function cacheChanges(){
  records=[...before.values()];dirty=true;persist()
 }
 async function sync(){
+ if(localOnly){statusLabel('Saved in this browser');return}
  if(busy)return
  busy=true
  try{
@@ -87,5 +89,8 @@ async function sync(){
  }catch{statusLabel('Cloud sync pending · Retrying automatically')}finally{busy=false}
 }
 records=structuredClone(records)
-addEventListener('storage',e=>{if(e.key==='leafRecords'&&e.newValue){records=merge(records,JSON.parse(e.newValue));sync()}})
-addEventListener('online',sync);addEventListener('focus',sync);setInterval(()=>{if(!document.hidden)sync()},30000);sync()
+if(localOnly){statusLabel('Saved in this browser');persist()}
+else{
+ addEventListener('storage',e=>{if(e.key==='leafRecords'&&e.newValue){records=merge(records,JSON.parse(e.newValue));sync()}})
+ addEventListener('online',sync);addEventListener('focus',sync);setInterval(()=>{if(!document.hidden)sync()},30000);sync()
+}
