@@ -102,7 +102,7 @@ async function loadRows(url, key) {
   }
 }
 
-export default async function handler(request) {
+async function handle(request) {
   const url = process.env.SUPABASE_URL?.replace(/\/+$/, '')
   const key = process.env.SUPABASE_PUBLISHABLE_KEY
   if (!url || !key) return reply({ error: 'Planner storage is not configured' }, 503)
@@ -151,4 +151,12 @@ export default async function handler(request) {
   }
 
   return reply({})
+}
+
+export async function GET(request) {
+  return handle(request)
+}
+
+export async function PUT(request) {
+  return handle(request)
 }

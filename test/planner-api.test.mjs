@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
-import handler from '../api/planner.mjs'
+import { GET, PUT } from '../api/planner.mjs'
 
 const originalFetch = globalThis.fetch
 const originalUrl = process.env.SUPABASE_URL
@@ -61,7 +61,7 @@ afterEach(() => {
 test('GET returns normalized rows and a concurrency tag', async () => {
   databaseRows = [{ id: '7', rev: '2', item: item(7) }]
 
-  const response = await handler(request('GET'))
+  const response = await GET(request('GET'))
   const body = await response.json()
 
   assert.equal(response.status, 200)
@@ -70,11 +70,11 @@ test('GET returns normalized rows and a concurrency tag', async () => {
 })
 
 test('PUT rejects a stale tag instead of overwriting newer shared data', async () => {
-  const initial = await handler(request('GET'))
+  const initial = await GET(request('GET'))
   const { tag } = await initial.json()
   databaseRows = [{ id: '8', rev: '3', item: item(8) }]
 
-  const response = await handler(request('PUT', {
+  const response = await PUT(request('PUT', {
     tag,
     rows: [{ id: 7, rev: 2, item: item(7) }]
   }))
@@ -84,10 +84,10 @@ test('PUT rejects a stale tag instead of overwriting newer shared data', async (
 })
 
 test('PUT merges valid records through the Supabase RPC', async () => {
-  const initial = await handler(request('GET'))
+  const initial = await GET(request('GET'))
   const { tag } = await initial.json()
 
-  const response = await handler(request('PUT', {
+  const response = await PUT(request('PUT', {
     tag,
     rows: [{ id: 7, rev: 2, item: item(7) }]
   }))
